@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enquiries - Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="brand"><i class="fas fa-book-open"></i> Book Store</div>
+        <nav class="admin-nav">
+            <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="manage_products.html"><i class="fas fa-book"></i> Products</a>
+            <a href="manage_orders.html"><i class="fas fa-shopping-bag"></i> Orders</a>
+            <a href="manage_users.html"><i class="fas fa-users"></i> Users</a>
+            <a href="manage_contacts.html" class="active"><i class="fas fa-envelope"></i> Enquiries</a>
+            <a href="manage_categories.html"><i class="fas fa-tags"></i> Categories</a>
+            <a href="#" id="admin-logout" style="color:#e74c3c;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+    <div class="admin-main">
+        <div class="admin-topbar">
+            <h1>Contact Enquiries</h1>
+            <span style="color:#777;font-size:0.9rem;"><i class="fas fa-user-shield"></i> <span id="admin-name"></span></span>
+        </div>
+        <div class="admin-content">
+            <div class="admin-table-box">
+                <div class="table-header"><h3>All Enquiries</h3></div>
+                <table class="admin-table">
+                    <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Subject</th><th>Message</th><th>Date</th><th>Action</th></tr></thead>
+                    <tbody id="contacts-tbody"><tr><td colspan="8" style="text-align:center;color:#999;padding:20px;">Loading...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="../js/script.js"></script>
+<script>
+$(document).ready(function () {
+    $.get(PHP_BASE + 'admin_status.php', function (res) {
+        if (!res.logged_in) { window.location.href = 'login.html'; return; }
+        $('#admin-name').text(res.admin_name);
+        loadContacts();
+    }, 'json');
+
+    $('#admin-logout').on('click', function (e) {
+        e.preventDefault();
+        $.post(PHP_BASE + 'admin_logout.php', function () { window.location.href = 'login.html'; }, 'json');
+    });
+});
+
+function loadContacts() {
+    $.get(PHP_BASE + 'get_contacts.php', function (res) {
+        if (!res.success) return;
+        if (!res.data.length) { $('#contacts-tbody').html('<tr><td colspan="8" style="text-align:center;color:#999;padding:20px;">No enquiries yet</td></tr>'); return; }
+        let rows = '';
+        res.data.forEach(c => {
+            const date = new Date(c.created_at).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+            const msg  = c.message.length > 60 ? c.message.substring(0, 60) + '...' : c.message;
+            rows += `<tr id="contact-row-${c.id}">
+                <td>${c.id}</td>
+                <td>${c.name}</td>
+                <td><a href="mailto:${c.email}">${c.email}</a></td>
+                <td>${c.phone || '-'}</td>
+                <td>${c.subject}</td>
+                <td title="${c.message}">${msg}</td>
+                <td>${date}</td>
+                <td><button class="btn btn-sm btn-danger" onclick="deleteContact(${c.id})"><i class="fas fa-trash"></i></button></td>
+            </tr>`;
+        });
+        $('#contacts-tbody').html(rows);
+    }, 'json');
+}
+
+function deleteContact(id) {
+    if (!confirm('Delete this enquiry?')) return;
+    $.ajax({
+        url: PHP_BASE + 'delete_contact.php', method: 'POST',
+        data: { id: id }, dataType: 'json',
+        success: function (res) {
+            if (res.success) { $(`#contact-row-${id}`).fadeOut(300, function () { $(this).remove(); }); showToast('Deleted', 'success'); }
+        }
+    });
+}
+</script>
+</body>
+</html>

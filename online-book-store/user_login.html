@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Online Book Store</title>
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<div class="auth-page">
+    <div class="auth-box">
+        <div class="auth-header">
+            <i class="fas fa-book-open"></i>
+            <h2>Online Book Store</h2>
+            <p style="opacity:0.8;font-size:0.9rem;margin-top:5px;">Your reading journey starts here</p>
+        </div>
+
+        <div class="auth-tabs">
+            <button class="auth-tab active" data-tab="login-form">User Login</button>
+            <button class="auth-tab" data-tab="admin-login-form">Admin Login</button>
+            <button class="auth-tab" data-tab="signup-form">Sign Up</button>
+        </div>
+
+        <div class="auth-body">
+            <div id="auth-alert" style="display:none;"></div>
+
+            <!-- LOGIN -->
+            <form id="login-form" class="auth-form active">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+
+            <!-- ADMIN LOGIN -->
+            <form id="admin-login-form" class="auth-form">
+                <div class="form-group">
+                    <label>Admin Username</label>
+                    <input type="text" name="username" placeholder="Admin username" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="Enter admin password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+                    <i class="fas fa-user-shield"></i> Login as Admin
+                </button>
+            </form>
+
+            <!-- SIGNUP -->
+            <form id="signup-form" class="auth-form">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" name="name" placeholder="Your full name" required>
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" name="phone" placeholder="+91 98765 43210">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="Min 6 characters" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" name="confirm_password" placeholder="Repeat password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+        </div>
+
+        <div class="auth-footer">
+            <a href="index.html"><i class="fas fa-arrow-left"></i> Back to Home</a>
+            <span style="margin:0 10px;color:#bbb;">|</span>
+            <a href="admin/login.html"><i class="fas fa-shield-alt"></i> Admin Panel</a>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/script.js?v=5"></script>
+<script>
+$(document).ready(function () {
+    // Tab switching
+    $('.auth-tab').on('click', function () {
+        const target = $(this).data('tab');
+        $('.auth-tab').removeClass('active');
+        $('.auth-form').removeClass('active');
+        $(this).addClass('active');
+        $('#' + target).addClass('active');
+        $('#auth-alert').hide();
+    });
+
+    // Login
+    $('#login-form').on('submit', function (e) {
+        e.preventDefault();
+        const btn = $(this).find('[type=submit]');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Logging in...');
+        $.ajax({
+            url: 'php/user_login.php', method: 'POST',
+            data: $(this).serialize(), dataType: 'json',
+            success: function (res) {
+                if (res.success) {
+                    showAlert('Login successful! Redirecting...', 'success');
+                    const redirect = new URLSearchParams(window.location.search).get('redirect') || 'index.html';
+                    setTimeout(() => window.location.href = redirect, 1000);
+                } else {
+                    showAlert(res.message, 'error');
+                    btn.prop('disabled', false).html('<i class="fas fa-sign-in-alt"></i> Login');
+                }
+            },
+            error: function () {
+                showAlert('Could not connect to user login. Check PHP/database config.', 'error');
+                btn.prop('disabled', false).html('<i class="fas fa-sign-in-alt"></i> Login');
+            }
+        });
+    });
+
+    // Admin login
+    $('#admin-login-form').on('submit', function (e) {
+        e.preventDefault();
+        const btn = $(this).find('[type=submit]');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Logging in...');
+        $.ajax({
+            url: 'php/admin_login.php', method: 'POST',
+            data: $(this).serialize(), dataType: 'json',
+            success: function (res) {
+                if (res.success) {
+                    showAlert('Admin login successful! Redirecting...', 'success');
+                    setTimeout(() => window.location.href = 'admin/dashboard.html', 800);
+                } else {
+                    showAlert(res.message, 'error');
+                    btn.prop('disabled', false).html('<i class="fas fa-user-shield"></i> Login as Admin');
+                }
+            },
+            error: function () {
+                showAlert('Could not connect to admin login. Check PHP/database config.', 'error');
+                btn.prop('disabled', false).html('<i class="fas fa-user-shield"></i> Login as Admin');
+            }
+        });
+    });
+
+    // Signup
+    $('#signup-form').on('submit', function (e) {
+        e.preventDefault();
+        const btn = $(this).find('[type=submit]');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Creating...');
+        $.ajax({
+            url: 'php/user_signup.php', method: 'POST',
+            data: $(this).serialize(), dataType: 'json',
+            success: function (res) {
+                if (res.success) {
+                    showAlert(res.message + ' Please login.', 'success');
+                    $('#signup-form')[0].reset();
+                    setTimeout(() => {
+                        $('.auth-tab[data-tab="login-form"]').click();
+                    }, 1500);
+                } else {
+                    showAlert(res.message, 'error');
+                }
+                btn.prop('disabled', false).html('<i class="fas fa-user-plus"></i> Create Account');
+            },
+            error: function () {
+                showAlert('Could not connect to signup. Check PHP/database config.', 'error');
+                btn.prop('disabled', false).html('<i class="fas fa-user-plus"></i> Create Account');
+            }
+        });
+    });
+});
+
+function showAlert(msg, type) {
+    const cls = type === 'success' ? 'alert-success' : 'alert-error';
+    $('#auth-alert').removeClass('alert-success alert-error').addClass('alert ' + cls).html(msg).show();
+}
+</script>
+</body>
+</html>

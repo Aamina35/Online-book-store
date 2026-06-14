@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Online Book Store</title>
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="container">
+        <div class="header-top">
+            <div class="logo"><a href="index.html"><i class="fas fa-book-open"></i> Online Book Store</a></div>
+            <div class="header-actions">
+                <a href="cart.html" class="cart-icon"><i class="fas fa-shopping-cart"></i><span class="cart-badge" id="cart-count">0</span></a>
+                <div id="user-nav"></div>
+            </div>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="products.html">Books</a></li>
+                <li><a href="cart.html">Cart</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<div class="breadcrumb">
+    <div class="container"><ul><li><a href="index.html">Home</a></li><li><a href="cart.html">Cart</a></li><li>Checkout</li></ul></div>
+</div>
+
+<div class="container" style="padding:40px 20px;">
+    <h2 style="color:#2c3e50;margin-bottom:30px;"><i class="fas fa-credit-card"></i> Checkout</h2>
+    <div id="checkout-content" style="text-align:center;padding:60px;"><i class="fas fa-spinner fa-spin fa-2x" style="color:#ccc;"></i></div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-col footer-brand"><h3>Online<span>Book Store</span></h3><p>Your one-stop destination for discovering, buying, and enjoying all kinds of books.</p></div>
+            <div class="footer-col"><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="products.html">Browse Books</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="cart.html">Cart</a></li></ul></div>
+            <div class="footer-col"><h4>Account</h4><ul><li><a href="user_login.html">Log In</a></li><li><a href="user_login.html">Sign Up</a></li><li><a href="cart.html">My Cart</a></li><li><a href="admin/login.html">Admin Login</a></li></ul></div>
+            <div class="footer-col footer-contact"><h4>Contact</h4><p><i class="fas fa-envelope"></i> info@onlinebookstore.com</p><p><i class="fas fa-phone"></i> +91 98765 43210</p><p><i class="fas fa-map-marker-alt"></i> Mumbai, Maharashtra</p></div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2025 Online Book Store. All rights reserved.</p></div>
+    </div>
+</footer>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/script.js?v=5"></script>
+<script>
+$(document).ready(function () {
+    updateUserNav();
+    $.get('php/user_status.php', function (res) {
+        if (!res.logged_in) { window.location.href = 'user_login.html?redirect=checkout.html'; return; }
+        loadCheckout();
+    }, 'json');
+});
+
+function loadCheckout() {
+    $.get('php/get_cart.php', function (res) {
+        if (!res.success || !res.data.length) { window.location.href = 'cart.html'; return; }
+        $('#cart-count').text(res.cart_count);
+        let items = '';
+        res.data.forEach(item => {
+            items += `<div style="display:flex;gap:12px;margin-bottom:15px;padding-bottom:15px;border-bottom:1px solid #eee;">
+                <img src="${IMG_BASE}${item.image}" style="width:50px;height:60px;object-fit:cover;border-radius:4px;">
+                <div style="flex:1;">
+                    <div style="font-size:0.9rem;font-weight:600;color:#2c3e50;">${item.title}</div>
+                    <div style="font-size:0.8rem;color:#999;">Qty: ${item.quantity}</div>
+                    <div style="font-size:0.9rem;color:#e74c3c;font-weight:600;">&#8377;${(item.price * item.quantity).toFixed(2)}</div>
+                </div>
+            </div>`;
+        });
+        const sub   = parseFloat(res.subtotal).toFixed(2);
+        const tax   = (res.subtotal * 0.05).toFixed(2);
+        const total = (res.subtotal * 1.05).toFixed(2);
+
+        $('#checkout-content').html(`
+            <div style="display:grid;grid-template-columns:1fr 380px;gap:30px;">
+                <div style="background:#fff;border-radius:8px;box-shadow:0 2px 15px rgba(0,0,0,0.1);padding:30px;">
+                    <h3 style="color:#2c3e50;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid #e74c3c;"><i class="fas fa-map-marker-alt"></i> Shipping Address</h3>
+                    <div id="order-alert" style="display:none;"></div>
+                    <form id="order-form">
+                        <div class="form-group"><label>Full Address *</label><textarea name="address" rows="3" placeholder="House/Flat No., Street, Area" required></textarea></div>
+                        <div class="form-row">
+                            <div class="form-group"><label>City *</label><input type="text" name="city" placeholder="City" required></div>
+                            <div class="form-group"><label>State</label><input type="text" name="state" placeholder="State"></div>
+                        </div>
+                        <div class="form-group"><label>PIN Code *</label><input type="text" name="pincode" placeholder="6-digit PIN code" maxlength="6" required></div>
+                        <button type="submit" class="btn btn-success" style="width:100%;padding:13px;font-size:1rem;"><i class="fas fa-check-circle"></i> Place Order</button>
+                    </form>
+                </div>
+                <div style="background:#fff;border-radius:8px;box-shadow:0 2px 15px rgba(0,0,0,0.1);padding:25px;height:fit-content;">
+                    <h3 style="color:#2c3e50;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid #e74c3c;">Order Summary</h3>
+                    ${items}
+                    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.95rem;"><span>Subtotal</span><span>&#8377;${sub}</span></div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.95rem;"><span>Shipping</span><span style="color:#27ae60;">FREE</span></div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.95rem;"><span>Tax (5%)</span><span>&#8377;${tax}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;color:#2c3e50;border-top:1px solid #ddd;padding-top:12px;margin-top:5px;"><span>Total</span><span>&#8377;${total}</span></div>
+                </div>
+            </div>`);
+
+        $('#order-form').on('submit', function (e) {
+            e.preventDefault();
+            const btn = $(this).find('[type=submit]');
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Placing Order...');
+            $.ajax({
+                url: 'php/place_order.php', method: 'POST',
+                data: $(this).serialize(), dataType: 'json',
+                success: function (res) {
+                    if (res.success) {
+                        $('#checkout-content').html(`
+                            <div style="text-align:center;padding:60px 20px;">
+                                <i class="fas fa-check-circle" style="font-size:4rem;color:#27ae60;margin-bottom:20px;"></i>
+                                <h2 style="color:#2c3e50;margin-bottom:10px;">Order Placed Successfully!</h2>
+                                <p style="color:#777;margin-bottom:25px;">${res.message}</p>
+                                <a href="index.html" class="btn btn-primary"><i class="fas fa-home"></i> Continue Shopping</a>
+                            </div>`);
+                        $('#cart-count').text(0);
+                    } else {
+                        $('#order-alert').addClass('alert alert-error').html('<i class="fas fa-exclamation-circle"></i> ' + res.message).show();
+                        btn.prop('disabled', false).html('<i class="fas fa-check-circle"></i> Place Order');
+                    }
+                }
+            });
+        });
+    }, 'json');
+}
+</script>
+</body>
+</html>

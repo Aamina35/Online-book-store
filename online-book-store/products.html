@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Books - Online Book Store</title>
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="container">
+        <div class="header-top">
+            <div class="logo"><a href="index.html"><i class="fas fa-book-open"></i> Online Book Store</a></div>
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Search books, authors...">
+                <button onclick="doSearch()"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="header-actions">
+                <a href="cart.html" class="cart-icon"><i class="fas fa-shopping-cart"></i><span class="cart-badge" id="cart-count">0</span></a>
+                <div id="user-nav"></div>
+            </div>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="products.html" class="active">Books</a></li>
+                <li><a href="contact.html">Contact</a></li>
+                <li><a href="cart.html">Cart</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<div class="breadcrumb">
+    <div class="container">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li id="breadcrumb-current">Books</li>
+        </ul>
+    </div>
+</div>
+
+<div class="container">
+    <div class="products-page">
+        <aside class="sidebar">
+            <h3><i class="fas fa-filter"></i> Filters</h3>
+            <div class="filter-group">
+                <h4>Categories</h4>
+                <ul id="category-list">
+                    <li><a href="#" id="cat-all" class="active">All Books <span id="total-count">0</span></a></li>
+                </ul>
+            </div>
+            <div class="filter-group">
+                <h4>Price Range</h4>
+                <div class="price-range">
+                    <input type="number" id="min-price" placeholder="Min" min="0">
+                    <span>-</span>
+                    <input type="number" id="max-price" placeholder="Max" min="0">
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:12px;width:100%;" onclick="applyFilters()">Apply</button>
+            </div>
+            <button class="btn btn-sm" id="clear-filters" style="background:#eee;color:#333;width:100%;display:none;" onclick="clearFilters()">
+                <i class="fas fa-times"></i> Clear Filters
+            </button>
+        </aside>
+
+        <div class="products-main">
+            <div class="products-toolbar">
+                <span id="result-count">Loading...</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <label style="font-size:0.9rem;color:#777;">Sort by:</label>
+                    <select id="sort-select" onchange="applyFilters()">
+                        <option value="newest">Newest</option>
+                        <option value="price_asc">Price: Low to High</option>
+                        <option value="price_desc">Price: High to Low</option>
+                        <option value="title_asc">Title A-Z</option>
+                    </select>
+                </div>
+            </div>
+            <div class="products-grid" id="products-grid">
+                <p style="text-align:center;color:#999;"><i class="fas fa-spinner fa-spin"></i> Loading books...</p>
+            </div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-col footer-brand"><h3>Online<span>Book Store</span></h3><p>Your one-stop destination for discovering, buying, and enjoying all kinds of books.</p></div>
+            <div class="footer-col"><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="products.html">Browse Books</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="cart.html">Cart</a></li></ul></div>
+            <div class="footer-col"><h4>Account</h4><ul><li><a href="user_login.html">Log In</a></li><li><a href="user_login.html">Sign Up</a></li><li><a href="cart.html">My Cart</a></li><li><a href="admin/login.html">Admin Login</a></li></ul></div>
+            <div class="footer-col footer-contact"><h4>Contact</h4><p><i class="fas fa-envelope"></i> info@onlinebookstore.com</p><p><i class="fas fa-phone"></i> +91 98765 43210</p><p><i class="fas fa-map-marker-alt"></i> Mumbai, Maharashtra</p></div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2025 Online Book Store. All rights reserved.</p></div>
+    </div>
+</footer>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/script.js?v=5"></script>
+<script>
+let currentPage = 1, currentCategory = '', currentSearch = '', currentSort = 'newest';
+
+$(document).ready(function () {
+    updateUserNav(); updateCartCount();
+    const p = new URLSearchParams(window.location.search);
+    currentCategory = p.get('category') || '';
+    currentSearch   = p.get('search') || '';
+    currentSort     = p.get('sort') || 'newest';
+    if (currentSearch) $('#search-input').val(currentSearch);
+    $('#sort-select').val(currentSort);
+    loadSidebarCategories();
+    loadProducts();
+});
+
+function loadSidebarCategories() {
+    $.get('php/get_categories.php', function (res) {
+        if (!res.success) {
+            $('#category-list').append('<li style="color:#999;font-size:0.9rem;">Categories unavailable</li>');
+            return;
+        }
+        let html = '';
+        res.data.forEach(cat => {
+            const active = currentCategory === cat.slug ? 'active' : '';
+            html += `<li><a href="#" class="cat-link ${active}" data-slug="${cat.slug}">${cat.name} <span>${cat.product_count}</span></a></li>`;
+        });
+        $('#category-list').append(html);
+        if (currentCategory) {
+            $('#cat-all').removeClass('active');
+            const found = res.data.find(c => c.slug === currentCategory);
+            if (found) $('#breadcrumb-current').text(found.name);
+        }
+    }, 'json').fail(function () {
+        $('#category-list').append('<li style="color:#999;font-size:0.9rem;">Categories unavailable</li>');
+    });
+
+    $(document).on('click', '.cat-link', function (e) {
+        e.preventDefault();
+        currentCategory = $(this).data('slug');
+        currentPage = 1;
+        $('.cat-link, #cat-all').removeClass('active');
+        $(this).addClass('active');
+        loadProducts();
+    });
+    $('#cat-all').on('click', function (e) {
+        e.preventDefault();
+        currentCategory = ''; currentPage = 1;
+        $('.cat-link').removeClass('active'); $(this).addClass('active');
+        loadProducts();
+    });
+}
+
+function loadProducts() {
+    $('#products-grid').html('<p style="text-align:center;color:#999;grid-column:1/-1;"><i class="fas fa-spinner fa-spin"></i> Loading...</p>');
+    $.get('php/get_products.php', {
+        category: currentCategory, search: currentSearch,
+        sort: currentSort, page: currentPage,
+        min_price: $('#min-price').val(), max_price: $('#max-price').val()
+    }, function (res) {
+        if (!res.success) {
+            $('#result-count').text('Books unavailable');
+            renderLoadError('#products-grid', res.message || 'Could not load books.');
+            $('#pagination').html('');
+            return;
+        }
+        $('#total-count').text(res.total);
+        $('#result-count').text(`Showing ${res.total} book${res.total !== 1 ? 's' : ''}${currentSearch ? ` for "${currentSearch}"` : ''}`);
+        if (!res.data.length) {
+            $('#products-grid').html('<div style="text-align:center;padding:60px;background:#fff;border-radius:8px;grid-column:1/-1;"><i class="fas fa-search" style="font-size:3rem;color:#ddd;margin-bottom:15px;"></i><h3 style="color:#999;">No books found</h3><button class="btn btn-primary" onclick="clearFilters()">Clear Filters</button></div>');
+            $('#pagination').html(''); return;
+        }
+        let html = '';
+        res.data.forEach(p => { html += buildProductCard(p); });
+        $('#products-grid').html(html);
+        buildPagination(res.total_pages, currentPage);
+        $('#clear-filters').toggle(!!(currentCategory || currentSearch || $('#min-price').val() || $('#max-price').val()));
+    }, 'json').fail(function () {
+        $('#result-count').text('Books unavailable');
+        renderLoadError('#products-grid', 'Could not load books. Check PHP and database config.');
+        $('#pagination').html('');
+    });
+}
+
+function applyFilters() { currentSort = $('#sort-select').val(); currentPage = 1; loadProducts(); }
+function clearFilters() {
+    currentCategory = ''; currentSearch = ''; currentPage = 1;
+    $('#min-price, #max-price, #search-input').val('');
+    $('.cat-link').removeClass('active'); $('#cat-all').addClass('active');
+    $('#clear-filters').hide(); loadProducts();
+}
+function buildPagination(totalPages, page) {
+    if (totalPages <= 1) { $('#pagination').html(''); return; }
+    let html = '';
+    if (page > 1) html += `<a href="#" onclick="goPage(${page-1});return false;"><i class="fas fa-chevron-left"></i></a>`;
+    for (let i = 1; i <= totalPages; i++) html += i === page ? `<span class="current">${i}</span>` : `<a href="#" onclick="goPage(${i});return false;">${i}</a>`;
+    if (page < totalPages) html += `<a href="#" onclick="goPage(${page+1});return false;"><i class="fas fa-chevron-right"></i></a>`;
+    $('#pagination').html(html);
+}
+function goPage(p) { currentPage = p; loadProducts(); window.scrollTo(0,0); }
+function doSearch() { currentSearch = $('#search-input').val().trim(); currentPage = 1; loadProducts(); }
+$('#search-input').on('keypress', e => { if (e.which === 13) doSearch(); });
+</script>
+</body>
+</html>

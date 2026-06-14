@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - Online Book Store</title>
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="container">
+        <div class="header-top">
+            <div class="logo"><a href="index.html"><i class="fas fa-book-open"></i> Online Book Store</a></div>
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Search books, authors...">
+                <button onclick="doSearch()"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="header-actions">
+                <a href="cart.html" class="cart-icon"><i class="fas fa-shopping-cart"></i><span class="cart-badge" id="cart-count">0</span></a>
+                <div id="user-nav"></div>
+            </div>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="products.html">Books</a></li>
+                <li><a href="contact.html" class="active">Contact</a></li>
+                <li><a href="cart.html">Cart</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<div class="breadcrumb">
+    <div class="container"><ul><li><a href="index.html">Home</a></li><li>Contact Us</li></ul></div>
+</div>
+
+<div class="container">
+    <div class="contact-page">
+        <div class="contact-info">
+            <h2>Get In Touch</h2>
+            <p>Have a question or need help? We'd love to hear from you.</p>
+            <div class="contact-detail">
+                <div class="icon"><i class="fas fa-map-marker-alt"></i></div>
+                <div><h4>Our Address</h4><p>123 Book Street, Library City<br>Mumbai, Maharashtra 400001</p></div>
+            </div>
+            <div class="contact-detail">
+                <div class="icon"><i class="fas fa-phone"></i></div>
+                <div><h4>Phone Number</h4><p>+91 98765 43210</p></div>
+            </div>
+            <div class="contact-detail">
+                <div class="icon"><i class="fas fa-envelope"></i></div>
+                <div><h4>Email Address</h4><p>info@onlinebookstore.com</p></div>
+            </div>
+            <div class="contact-detail">
+                <div class="icon"><i class="fas fa-clock"></i></div>
+                <div><h4>Working Hours</h4><p>Mon - Sat: 9:00 AM - 6:00 PM<br>Sunday: 10:00 AM - 4:00 PM</p></div>
+            </div>
+        </div>
+
+        <div class="contact-form-box">
+            <h3><i class="fas fa-paper-plane"></i> Send Us a Message</h3>
+            <div id="form-alert" style="display:none;"></div>
+            <form id="contact-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" name="name" placeholder="Your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" placeholder="your@email.com" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" name="phone" placeholder="+91 98765 43210">
+                    </div>
+                    <div class="form-group">
+                        <label for="subject">Subject *</label>
+                        <select id="subject" name="subject" required>
+                            <option value="">Select a subject</option>
+                            <option value="Order Enquiry">Order Enquiry</option>
+                            <option value="Product Enquiry">Product Enquiry</option>
+                            <option value="Return & Refund">Return &amp; Refund</option>
+                            <option value="Feedback">Feedback</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="message">Message *</label>
+                    <textarea id="message" name="message" placeholder="Write your message here..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;padding:13px;">
+                    <i class="fas fa-paper-plane"></i> Send Message
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-col footer-brand"><h3>Online<span>Book Store</span></h3><p>Your one-stop destination for discovering, buying, and enjoying all kinds of books.</p></div>
+            <div class="footer-col"><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="products.html">Browse Books</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="cart.html">Cart</a></li></ul></div>
+            <div class="footer-col"><h4>Account</h4><ul><li><a href="user_login.html">Log In</a></li><li><a href="user_login.html">Sign Up</a></li><li><a href="cart.html">My Cart</a></li><li><a href="admin/login.html">Admin Login</a></li></ul></div>
+            <div class="footer-col footer-contact"><h4>Contact</h4><p><i class="fas fa-envelope"></i> info@onlinebookstore.com</p><p><i class="fas fa-phone"></i> +91 98765 43210</p><p><i class="fas fa-map-marker-alt"></i> Mumbai, Maharashtra</p></div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2025 Online Book Store. All rights reserved.</p></div>
+    </div>
+</footer>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/script.js?v=5"></script>
+<script>
+$(document).ready(function () {
+    updateUserNav(); updateCartCount();
+    $('#contact-form').on('submit', function (e) {
+        e.preventDefault();
+        const btn = $(this).find('[type=submit]');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Sending...');
+        $.ajax({
+            url: 'php/submit_contact.php', method: 'POST',
+            data: $(this).serialize(), dataType: 'json',
+            success: function (res) {
+                const a = $('#form-alert');
+                if (res.success) {
+                    a.removeClass('alert-error').addClass('alert alert-success').html('<i class="fas fa-check-circle"></i> ' + res.message).show();
+                    $('#contact-form')[0].reset();
+                } else {
+                    a.removeClass('alert-success').addClass('alert alert-error').html('<i class="fas fa-exclamation-circle"></i> ' + res.message).show();
+                }
+                btn.prop('disabled', false).html('<i class="fas fa-paper-plane"></i> Send Message');
+            }
+        });
+    });
+});
+function doSearch() { const q = $('#search-input').val().trim(); if (q) window.location.href = 'products.html?search=' + encodeURIComponent(q); }
+$('#search-input').on('keypress', e => { if (e.which === 13) doSearch(); });
+</script>
+</body>
+</html>

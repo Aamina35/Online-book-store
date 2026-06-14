@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - Online Book Store</title>
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="container">
+        <div class="header-top">
+            <div class="logo"><a href="index.html"><i class="fas fa-book-open"></i> Online Book Store</a></div>
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Search books, authors...">
+                <button onclick="doSearch()"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="header-actions">
+                <a href="cart.html" class="cart-icon"><i class="fas fa-shopping-cart"></i><span class="cart-badge" id="cart-count">0</span></a>
+                <div id="user-nav"></div>
+            </div>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="products.html">Books</a></li>
+                <li><a href="contact.html">Contact</a></li>
+                <li><a href="cart.html" class="active">Cart</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<div class="breadcrumb">
+    <div class="container"><ul><li><a href="index.html">Home</a></li><li>Shopping Cart</li></ul></div>
+</div>
+
+<div class="container cart-page">
+    <h2><i class="fas fa-shopping-cart"></i> Shopping Cart <span style="font-size:1rem;color:#777;font-weight:400;" id="cart-item-label"></span></h2>
+    <div id="cart-content" style="text-align:center;padding:60px;"><i class="fas fa-spinner fa-spin fa-2x" style="color:#ccc;"></i></div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-col footer-brand"><h3>Online<span>Book Store</span></h3><p>Your one-stop destination for discovering, buying, and enjoying all kinds of books.</p></div>
+            <div class="footer-col"><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="products.html">Browse Books</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="cart.html">Cart</a></li></ul></div>
+            <div class="footer-col"><h4>Account</h4><ul><li><a href="user_login.html">Log In</a></li><li><a href="user_login.html">Sign Up</a></li><li><a href="cart.html">My Cart</a></li><li><a href="admin/login.html">Admin Login</a></li></ul></div>
+            <div class="footer-col footer-contact"><h4>Contact</h4><p><i class="fas fa-envelope"></i> info@onlinebookstore.com</p><p><i class="fas fa-phone"></i> +91 98765 43210</p><p><i class="fas fa-map-marker-alt"></i> Mumbai, Maharashtra</p></div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2025 Online Book Store. All rights reserved.</p></div>
+    </div>
+</footer>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/script.js?v=5"></script>
+<script>
+$(document).ready(function () { updateUserNav(); loadCart(); });
+
+function loadCart() {
+    $.get('php/get_cart.php', function (res) {
+        if (!res.success) return;
+        $('#cart-count').text(res.cart_count);
+        if (!res.data.length) {
+            $('#cart-item-label').text('');
+            $('#cart-content').html(`<div class="cart-empty"><i class="fas fa-shopping-cart"></i><h3>Your cart is empty</h3><p style="color:#bbb;margin-bottom:20px;">Looks like you haven't added any books yet.</p><a href="products.html" class="btn btn-primary"><i class="fas fa-book"></i> Browse Books</a></div>`);
+            return;
+        }
+        const count = res.data.length;
+        $('#cart-item-label').text(`(${count} item${count !== 1 ? 's' : ''})`);
+        let rows = '';
+        res.data.forEach(item => {
+            rows += `<tr>
+                <td><div class="cart-product"><img src="${IMG_BASE}${item.image}" alt="${item.title}"><div class="cart-product-info"><h4>${item.title}</h4><p>by ${item.author}</p></div></div></td>
+                <td>&#8377;${parseFloat(item.price).toFixed(2)}</td>
+                <td><div class="qty-control"><button class="qty-btn" data-action="minus" data-id="${item.id}">-</button><input type="number" class="qty-input" data-id="${item.id}" value="${item.quantity}" min="1" max="99"><button class="qty-btn" data-action="plus" data-id="${item.id}">+</button></div></td>
+                <td><span data-item-total="${item.id}">&#8377;${(item.price * item.quantity).toFixed(2)}</span></td>
+                <td><button class="remove-btn" data-id="${item.id}" title="Remove"><i class="fas fa-trash-alt"></i></button></td>
+            </tr>`;
+        });
+        const sub   = parseFloat(res.subtotal).toFixed(2);
+        const tax   = (res.subtotal * 0.05).toFixed(2);
+        const total = (res.subtotal * 1.05).toFixed(2);
+        const checkoutBtn = res.is_logged_in
+            ? `<a href="checkout.html" class="btn btn-success" style="width:100%;margin-top:15px;padding:13px;display:block;text-align:center;"><i class="fas fa-credit-card"></i> Proceed to Checkout</a>`
+            : `<a href="user_login.html?redirect=cart.html" class="btn btn-primary" style="width:100%;margin-top:15px;padding:13px;display:block;text-align:center;"><i class="fas fa-sign-in-alt"></i> Login to Checkout</a>`;
+        $('#cart-content').html(`
+            <div class="cart-layout">
+                <div class="cart-table"><table><thead><tr><th>Book</th><th>Price</th><th>Quantity</th><th>Total</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+                <div class="cart-summary">
+                    <h3>Order Summary</h3>
+                    <div class="summary-row"><span>Subtotal</span><span id="cart-subtotal">&#8377;${sub}</span></div>
+                    <div class="summary-row"><span>Shipping</span><span style="color:#27ae60;">FREE</span></div>
+                    <div class="summary-row"><span>Tax (5%)</span><span id="cart-tax">&#8377;${tax}</span></div>
+                    <div class="summary-row total"><span>Total</span><span id="cart-total">&#8377;${total}</span></div>
+                    ${checkoutBtn}
+                    <a href="products.html" style="display:block;text-align:center;margin-top:12px;color:#777;font-size:0.9rem;"><i class="fas fa-arrow-left"></i> Continue Shopping</a>
+                </div>
+            </div>`);
+    }, 'json');
+}
+
+function doSearch() { const q = $('#search-input').val().trim(); if (q) window.location.href = 'products.html?search=' + encodeURIComponent(q); }
+$('#search-input').on('keypress', e => { if (e.which === 13) doSearch(); });
+</script>
+</body>
+</html>

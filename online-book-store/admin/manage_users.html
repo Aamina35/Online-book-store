@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users - Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="brand"><i class="fas fa-book-open"></i> Book Store</div>
+        <nav class="admin-nav">
+            <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="manage_products.html"><i class="fas fa-book"></i> Products</a>
+            <a href="manage_orders.html"><i class="fas fa-shopping-bag"></i> Orders</a>
+            <a href="manage_users.html" class="active"><i class="fas fa-users"></i> Users</a>
+            <a href="manage_contacts.html"><i class="fas fa-envelope"></i> Enquiries</a>
+            <a href="manage_categories.html"><i class="fas fa-tags"></i> Categories</a>
+            <a href="#" id="admin-logout" style="color:#e74c3c;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+    <div class="admin-main">
+        <div class="admin-topbar">
+            <h1>Registered Users</h1>
+            <span style="color:#777;font-size:0.9rem;"><i class="fas fa-user-shield"></i> <span id="admin-name"></span></span>
+        </div>
+        <div class="admin-content">
+            <div class="admin-table-box">
+                <div class="table-header"><h3>All Users</h3></div>
+                <table class="admin-table">
+                    <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Orders</th><th>Joined</th></tr></thead>
+                    <tbody id="users-tbody"><tr><td colspan="6" style="text-align:center;color:#999;padding:20px;">Loading...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="../js/script.js"></script>
+<script>
+$(document).ready(function () {
+    $.get(PHP_BASE + 'admin_status.php', function (res) {
+        if (!res.logged_in) { window.location.href = 'login.html'; return; }
+        $('#admin-name').text(res.admin_name);
+        $.get(PHP_BASE + 'get_users.php', function (r) {
+            if (!r.success || !r.data.length) { $('#users-tbody').html('<tr><td colspan="6" style="text-align:center;color:#999;padding:20px;">No users yet</td></tr>'); return; }
+            let rows = '';
+            r.data.forEach(u => {
+                const date = new Date(u.created_at).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+                rows += `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.email}</td><td>${u.phone || '-'}</td><td><span class="badge badge-info">${u.order_count}</span></td><td>${date}</td></tr>`;
+            });
+            $('#users-tbody').html(rows);
+        }, 'json');
+    }, 'json');
+
+    $('#admin-logout').on('click', function (e) {
+        e.preventDefault();
+        $.post(PHP_BASE + 'admin_logout.php', function () { window.location.href = 'login.html'; }, 'json');
+    });
+});
+</script>
+</body>
+</html>

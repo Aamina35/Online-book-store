@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categories - Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="brand"><i class="fas fa-book-open"></i> Book Store</div>
+        <nav class="admin-nav">
+            <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="manage_products.html"><i class="fas fa-book"></i> Products</a>
+            <a href="manage_orders.html"><i class="fas fa-shopping-bag"></i> Orders</a>
+            <a href="manage_users.html"><i class="fas fa-users"></i> Users</a>
+            <a href="manage_contacts.html"><i class="fas fa-envelope"></i> Enquiries</a>
+            <a href="manage_categories.html" class="active"><i class="fas fa-tags"></i> Categories</a>
+            <a href="#" id="admin-logout" style="color:#e74c3c;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+    <div class="admin-main">
+        <div class="admin-topbar">
+            <h1>Manage Categories</h1>
+            <span style="color:#777;font-size:0.9rem;"><i class="fas fa-user-shield"></i> <span id="admin-name"></span></span>
+        </div>
+        <div class="admin-content">
+            <div style="display:grid;grid-template-columns:350px 1fr;gap:25px;">
+                <div class="admin-form">
+                    <h3><i class="fas fa-plus"></i> Add Category</h3>
+                    <div id="cat-alert" style="display:none;"></div>
+                    <form id="add-cat-form">
+                        <div class="form-group">
+                            <label>Category Name *</label>
+                            <input type="text" name="name" placeholder="e.g. Science Fiction" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Category</button>
+                    </form>
+                </div>
+                <div class="admin-table-box">
+                    <div class="table-header"><h3>All Categories</h3></div>
+                    <table class="admin-table">
+                        <thead><tr><th>#</th><th>Name</th><th>Slug</th><th>Products</th><th>Action</th></tr></thead>
+                        <tbody id="cats-tbody"><tr><td colspan="5" style="text-align:center;color:#999;padding:20px;">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="../js/script.js"></script>
+<script>
+$(document).ready(function () {
+    $.get(PHP_BASE + 'admin_status.php', function (res) {
+        if (!res.logged_in) { window.location.href = 'login.html'; return; }
+        $('#admin-name').text(res.admin_name);
+        loadCategories();
+    }, 'json');
+
+    $('#admin-logout').on('click', function (e) {
+        e.preventDefault();
+        $.post(PHP_BASE + 'admin_logout.php', function () { window.location.href = 'login.html'; }, 'json');
+    });
+
+    $('#add-cat-form').on('submit', function (e) {
+        e.preventDefault();
+        $.ajax({
+            url: PHP_BASE + 'manage_category.php', method: 'POST',
+            data: { action: 'add', name: $('[name=name]').val() }, dataType: 'json',
+            success: function (res) {
+                if (res.success) { showToast(res.message, 'success'); $('#add-cat-form')[0].reset(); loadCategories(); }
+                else { $('#cat-alert').addClass('alert alert-error').html(res.message).show(); }
+            }
+        });
+    });
+});
+
+function loadCategories() {
+    $.ajax({
+        url: PHP_BASE + 'manage_category.php', method: 'POST',
+        data: { action: 'list' }, dataType: 'json',
+        success: function (res) {
+            if (!res.success || !res.data.length) { $('#cats-tbody').html('<tr><td colspan="5" style="text-align:center;color:#999;padding:20px;">No categories yet</td></tr>'); return; }
+            let rows = '';
+            res.data.forEach(c => {
+                rows += `<tr id="cat-row-${c.id}"><td>${c.id}</td><td>${c.name}</td><td><code>${c.slug}</code></td><td><span class="badge badge-info">${c.product_count}</span></td>
+                    <td><button class="btn btn-sm btn-danger" onclick="deleteCat(${c.id})"><i class="fas fa-trash"></i></button></td></tr>`;
+            });
+            $('#cats-tbody').html(rows);
+        }
+    });
+}
+
+function deleteCat(id) {
+    if (!confirm('Delete this category?')) return;
+    $.ajax({
+        url: PHP_BASE + 'manage_category.php', method: 'POST',
+        data: { action: 'delete', id: id }, dataType: 'json',
+        success: function (res) {
+            if (res.success) { $(`#cat-row-${id}`).fadeOut(300, function () { $(this).remove(); }); showToast('Deleted', 'success'); }
+        }
+    });
+}
+</script>
+</body>
+</html>

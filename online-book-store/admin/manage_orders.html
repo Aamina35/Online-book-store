@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Orders - Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="brand"><i class="fas fa-book-open"></i> Book Store</div>
+        <nav class="admin-nav">
+            <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="manage_products.html"><i class="fas fa-book"></i> Products</a>
+            <a href="manage_orders.html" class="active"><i class="fas fa-shopping-bag"></i> Orders</a>
+            <a href="manage_users.html"><i class="fas fa-users"></i> Users</a>
+            <a href="manage_contacts.html"><i class="fas fa-envelope"></i> Enquiries</a>
+            <a href="manage_categories.html"><i class="fas fa-tags"></i> Categories</a>
+            <a href="#" id="admin-logout" style="color:#e74c3c;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+    <div class="admin-main">
+        <div class="admin-topbar">
+            <h1>Manage Orders</h1>
+            <span style="color:#777;font-size:0.9rem;"><i class="fas fa-user-shield"></i> <span id="admin-name"></span></span>
+        </div>
+        <div class="admin-content">
+            <div class="admin-table-box">
+                <div class="table-header"><h3>All Orders</h3></div>
+                <table class="admin-table">
+                    <thead><tr><th>#Order</th><th>Customer</th><th>Email</th><th>Amount</th><th>Date</th><th>Status</th><th>Update</th></tr></thead>
+                    <tbody id="orders-tbody"><tr><td colspan="7" style="text-align:center;color:#999;padding:20px;">Loading...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="../js/script.js"></script>
+<script>
+$(document).ready(function () {
+    $.get(PHP_BASE + 'admin_status.php', function (res) {
+        if (!res.logged_in) { window.location.href = 'login.html'; return; }
+        $('#admin-name').text(res.admin_name);
+        loadOrders();
+    }, 'json');
+
+    $('#admin-logout').on('click', function (e) {
+        e.preventDefault();
+        $.post(PHP_BASE + 'admin_logout.php', function () { window.location.href = 'login.html'; }, 'json');
+    });
+
+    $(document).on('change', '.order-status-select', function () {
+        const orderId = $(this).data('id');
+        const status  = $(this).val();
+        $.ajax({
+            url: PHP_BASE + 'update_order_status.php', method: 'POST',
+            data: { order_id: orderId, status: status }, dataType: 'json',
+            success: function (res) {
+                showToast(res.success ? 'Status updated' : 'Error updating status', res.success ? 'success' : 'error');
+            }
+        });
+    });
+});
+
+function loadOrders() {
+    $.get(PHP_BASE + 'get_orders.php', function (res) {
+        if (!res.success) return;
+        if (!res.data.length) { $('#orders-tbody').html('<tr><td colspan="7" style="text-align:center;color:#999;padding:20px;">No orders found</td></tr>'); return; }
+        const badges = { delivered:'success', cancelled:'danger', shipped:'info', pending:'warning', processing:'warning' };
+        let rows = '';
+        res.data.forEach(o => {
+            const date = new Date(o.created_at).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+            rows += `<tr>
+                <td>#${o.id}</td>
+                <td>${o.user_name || 'Guest'}</td>
+                <td>${o.user_email || '-'}</td>
+                <td>&#8377;${parseFloat(o.total_amount).toFixed(2)}</td>
+                <td>${date}</td>
+                <td><span class="badge badge-${badges[o.status] || 'warning'}">${o.status.charAt(0).toUpperCase() + o.status.slice(1)}</span></td>
+                <td>
+                    <select class="order-status-select" data-id="${o.id}" style="padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:0.85rem;">
+                        ${['pending','processing','shipped','delivered','cancelled'].map(s => `<option value="${s}" ${o.status===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}
+                    </select>
+                </td>
+            </tr>`;
+        });
+        $('#orders-tbody').html(rows);
+    }, 'json');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Products - Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="brand"><i class="fas fa-book-open"></i> Book Store</div>
+        <nav class="admin-nav">
+            <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="manage_products.html" class="active"><i class="fas fa-book"></i> Products</a>
+            <a href="manage_orders.html"><i class="fas fa-shopping-bag"></i> Orders</a>
+            <a href="manage_users.html"><i class="fas fa-users"></i> Users</a>
+            <a href="manage_contacts.html"><i class="fas fa-envelope"></i> Enquiries</a>
+            <a href="manage_categories.html"><i class="fas fa-tags"></i> Categories</a>
+            <a href="#" id="admin-logout" style="color:#e74c3c;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </nav>
+    </aside>
+    <div class="admin-main">
+        <div class="admin-topbar">
+            <h1>Manage Products</h1>
+            <span style="color:#777;font-size:0.9rem;"><i class="fas fa-user-shield"></i> <span id="admin-name"></span></span>
+        </div>
+        <div class="admin-content">
+
+            <!-- ADD / EDIT FORM -->
+            <div class="admin-form" id="product-form-box" style="margin-bottom:25px;">
+                <h3 id="form-title"><i class="fas fa-plus-circle"></i> Add New Product</h3>
+                <div id="form-alert" style="display:none;"></div>
+                <form id="product-form" enctype="multipart/form-data">
+                    <input type="hidden" name="id" id="product-id" value="">
+                    <div class="form-row">
+                        <div class="form-group"><label>Book Title *</label><input type="text" name="title" id="f-title" required></div>
+                        <div class="form-group"><label>Author</label><input type="text" name="author" id="f-author"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select name="category_id" id="f-category">
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Stock Quantity</label><input type="number" name="stock" id="f-stock" min="0" value="0"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Selling Price (&#8377;) *</label><input type="number" name="price" id="f-price" step="0.01" min="0" required></div>
+                        <div class="form-group"><label>Original Price (&#8377;)</label><input type="number" name="original_price" id="f-original-price" step="0.01" min="0" value="0"></div>
+                    </div>
+                    <div class="form-group"><label>Description</label><textarea name="description" id="f-description" rows="3"></textarea></div>
+                    <div class="form-group">
+                        <label>Book Cover Image <span id="image-required-label">*</span></label>
+                        <input type="file" name="image" id="f-image" accept="image/*">
+                        <div id="current-image-preview" style="display:none;margin-top:8px;"></div>
+                        <small style="color:#999;">Max 2MB. JPG, PNG, GIF, WEBP.</small>
+                    </div>
+                    <div class="form-group">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                            <input type="checkbox" name="featured" id="f-featured" value="1"> Mark as Featured
+                        </label>
+                    </div>
+                    <div style="display:flex;gap:12px;">
+                        <button type="submit" class="btn btn-primary" id="form-submit-btn"><i class="fas fa-save"></i> Save Product</button>
+                        <button type="button" class="btn" style="background:#eee;color:#333;" onclick="resetForm()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- PRODUCTS TABLE -->
+            <div class="admin-table-box">
+                <div class="table-header"><h3>All Products</h3></div>
+                <table class="admin-table">
+                    <thead><tr><th>#</th><th>Image</th><th>Title</th><th>Author</th><th>Category</th><th>Price</th><th>Stock</th><th>Featured</th><th>Actions</th></tr></thead>
+                    <tbody id="products-tbody"><tr><td colspan="9" style="text-align:center;color:#999;padding:20px;">Loading...</td></tr></tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="../js/script.js"></script>
+<script>
+$(document).ready(function () {
+    $.get(PHP_BASE + 'admin_status.php', function (res) {
+        if (!res.logged_in) { window.location.href = 'login.html'; return; }
+        $('#admin-name').text(res.admin_name);
+        loadCategories(); loadProducts();
+    }, 'json');
+
+    $('#admin-logout').on('click', function (e) {
+        e.preventDefault();
+        $.post(PHP_BASE + 'admin_logout.php', function () { window.location.href = 'login.html'; }, 'json');
+    });
+
+    $('#product-form').on('submit', function (e) {
+        e.preventDefault();
+        const btn = $('#form-submit-btn');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
+        const formData = new FormData(this);
+        const isEdit = $('#product-id').val() !== '';
+        const url = isEdit ? PHP_BASE + 'edit_product.php' : PHP_BASE + 'add_product.php';
+
+        $.ajax({
+            url: url, method: 'POST', data: formData,
+            processData: false, contentType: false, dataType: 'json',
+            success: function (res) {
+                if (res.success) {
+                    showToast(res.message, 'success');
+                    resetForm(); loadProducts();
+                } else {
+                    $('#form-alert').addClass('alert alert-error').html('<i class="fas fa-exclamation-circle"></i> ' + res.message).show();
+                }
+                btn.prop('disabled', false).html('<i class="fas fa-save"></i> Save Product');
+            }
+        });
+    });
+});
+
+function loadCategories() {
+    $.get(PHP_BASE + 'get_categories.php', function (res) {
+        if (!res.success) return;
+        let opts = '<option value="">Select Category</option>';
+        res.data.forEach(c => { opts += `<option value="${c.id}">${c.name}</option>`; });
+        $('#f-category').html(opts);
+    }, 'json');
+}
+
+function loadProducts() {
+    $.get(PHP_BASE + 'get_products.php?limit=100&all=1', function (res) {
+        if (!res.success) return;
+        if (!res.data.length) { $('#products-tbody').html('<tr><td colspan="9" style="text-align:center;color:#999;padding:20px;">No products yet</td></tr>'); return; }
+        let rows = '';
+        res.data.forEach(p => {
+            rows += `<tr id="prod-row-${p.id}">
+                <td>${p.id}</td>
+                <td><img src="${IMG_BASE}${escapeHtml(p.image || '')}" style="width:45px;height:55px;object-fit:cover;border-radius:4px;" alt="${escapeHtml(p.title)}"></td>
+                <td>${escapeHtml(p.title)}</td>
+                <td>${escapeHtml(p.author || '-')}</td>
+                <td>${escapeHtml(p.category_name || '-')}</td>
+                <td>&#8377;${p.price.toFixed(2)}</td>
+                <td><span class="badge ${p.stock > 0 ? 'badge-success' : 'badge-danger'}">${p.stock}</span></td>
+                <td><span class="badge ${p.featured ? 'badge-warning' : 'badge-info'}">${p.featured ? 'Yes' : 'No'}</span></td>
+                <td>
+                    <button class="btn btn-sm" style="background:#3498db;color:#fff;margin-right:5px;" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>`;
+        });
+        $('#products-tbody').html(rows);
+        window._products = res.data;
+    }, 'json');
+}
+
+function editProduct(id) {
+    const p = window._products.find(x => x.id === id);
+    if (!p) return;
+    $('#form-title').html('<i class="fas fa-edit"></i> Edit Product');
+    $('#product-id').val(p.id);
+    $('#f-title').val(p.title);
+    $('#f-author').val(p.author);
+    $('#f-category').val(p.category_id || '');
+    $('#f-stock').val(p.stock);
+    $('#f-price').val(p.price);
+    $('#f-original-price').val(p.original_price);
+    $('#f-description').val(p.description);
+    $('#f-featured').prop('checked', p.featured);
+    $('#image-required-label').text('(optional - leave empty to keep current)');
+    $('#current-image-preview').html(`<img src="${IMG_BASE}${escapeHtml(p.image || '')}" style="width:60px;height:75px;object-fit:cover;border-radius:4px;border:1px solid #ddd;" alt="${escapeHtml(p.title)}">`).show();
+    $('#form-submit-btn').html('<i class="fas fa-save"></i> Update Product');
+    $('html, body').animate({ scrollTop: 0 }, 400);
+}
+
+function resetForm() {
+    $('#product-form')[0].reset();
+    $('#product-id').val('');
+    $('#form-title').html('<i class="fas fa-plus-circle"></i> Add New Product');
+    $('#form-submit-btn').html('<i class="fas fa-save"></i> Save Product');
+    $('#image-required-label').text('*');
+    $('#current-image-preview').hide().html('');
+    $('#form-alert').hide();
+}
+
+function deleteProduct(id) {
+    if (!confirm('Delete this product?')) return;
+    $.ajax({
+        url: PHP_BASE + 'delete_product.php', method: 'POST',
+        data: { id: id }, dataType: 'json',
+        success: function (res) {
+            if (res.success) { $(`#prod-row-${id}`).fadeOut(300, function () { $(this).remove(); }); showToast('Product deleted', 'success'); }
+        }
+    });
+}
+</script>
+</body>
+</html>
